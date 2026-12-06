@@ -4479,6 +4479,26 @@ Note: This code can only be used once and expires in 7 days.`;
           if (group.length && diversified.length < count) diversified.push(group.shift());
         });
       }
+
+      // Always honour the teacher's requested quantity when at least one
+      // matching offline question exists. If the bank has fewer unique items
+      // than requested, randomly reshuffle and reuse eligible items to fill
+      // the remaining slots rather than silently returning a smaller set.
+      if (diversified.length > 0 && diversified.length < count) {
+        const refillPool = shuffle(matches);
+        let refillIndex = 0;
+        while (diversified.length < count) {
+          if (refillIndex >= refillPool.length) {
+            for (let i = refillPool.length - 1; i > 0; i--) {
+              const j = Math.floor(Math.random() * (i + 1));
+              [refillPool[i], refillPool[j]] = [refillPool[j], refillPool[i]];
+            }
+            refillIndex = 0;
+          }
+          diversified.push(refillPool[refillIndex++]);
+        }
+      }
+
       const now = Date.now();
       return diversified.slice(0, count).map((item, i) => {
         const src = JSON.parse(JSON.stringify(item));
